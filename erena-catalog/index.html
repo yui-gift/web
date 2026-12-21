@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>エレナ カタログギフト お申し込みフォーム</title>
-    <meta name="app-build" content="20261221b"><!-- デプロイのたびに更新。JS側 APP_BUILD と一致させること -->
+    <meta name="app-build" content="20261221c"><!-- デプロイのたびに更新。JS側 APP_BUILD と一致させること -->
 <style>
   /* 基本スタイル */
   body { font-family: sans-serif; background-color: #f5f5f5; margin: 0; padding: 0; }
@@ -136,7 +136,15 @@
         .vendor-filter label { width: calc(50% - 7px); }
         body.vendor-mode .orders-table { font-size: 13px; }
         #vendor-product-table td.wrap, #vendor-product-table td.wrap.name { min-width: 5.5em; }
-        #vendor-product-table th { white-space: normal; }
+        #vendor-product-table > thead th { white-space: normal; }
+        #vendor-product-table > thead th[style] { min-width: 3.2em; }
+        /* スマホは右端の「明細」まで1画面に収める。省いた列は明細・上の集計・下のご注文明細で確認できる */
+        .orders-table > thead th.np, .orders-table > tbody > tr > td.np,
+        #vendor-product-table > thead th:nth-child(2), #vendor-product-table > tbody > tr:not(.vendor-row-detail) > td:nth-child(2) { display: none; }
+        .orders-table tr.vendor-row-detail > td { padding: 4px 0 8px; }
+        .vendor-row-detail table { font-size: 12px; }
+        body.vendor-mode .vendor-row-detail table th, body.vendor-mode .vendor-row-detail table td { padding: 6px 4px; }
+        .vendor-row-btn { padding: 4px 6px; }
         .vendor-filter input[type="date"] { font-size: 12px; }
         body.vendor-mode .orders-table th, body.vendor-mode .orders-table td { padding: 8px 6px; }
       }
@@ -152,6 +160,14 @@
       .vendor-billing-result em { font-style: normal; font-size: 12px; color: #666; flex-basis: 100%; }
       .vendor-billing-result.off { font-size: 13px; color: #666; }
       .vendor-count-note { font-size: 13px; color: #555; margin: 0 0 4px; line-height: 1.6; }
+      .vendor-row-btn { padding: 4px 10px; font-size: 12px; background: #fff; color: #6d4c9f; border: 1px solid #6d4c9f; white-space: nowrap; }
+      .orders-table tr.vendor-row-detail > td { background: #faf8fd; padding: 6px 8px 10px 20px; }
+      .vendor-row-scroll { max-height: 340px; overflow: auto; }
+      .vendor-row-detail table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      .vendor-row-detail table th { background: #faf8fd; position: sticky; top: 0; }
+      .vendor-row-detail table th, .vendor-row-detail table td { padding: 6px 8px; }
+      .vendor-row-detail table tr:last-child td { border-bottom: none; }
+      .vendor-row-detail table td.nm { white-space: normal; }
       .vendor-detail-link { padding: 4px 12px; font-size: 13px; background: #fff; color: #6d4c9f; border: 1px solid #6d4c9f; }
       .period-on .np { display: none; }
       .no-webedi .period-on .summary-cards.vendor-cards { grid-template-columns: repeat(2, 1fr) !important; }
@@ -922,7 +938,7 @@
               <table class="orders-table" id="vendor-product-table">
                 <thead><tr>
                   <th>メーカー</th><th>商品番号</th><th>商品名</th>
-                  <th class="bill" style="text-align:right;">発送個数</th><th style="text-align:right;">注文件数</th><th class="np" style="text-align:right;">発送済</th><th class="np" style="text-align:right;">未発送</th><th class="np" style="text-align:right;">注文個数</th><th class="webedi-ui" style="text-align:right;">計上/報告待ち</th>
+                  <th class="bill" style="text-align:right;">発送個数</th><th style="text-align:right;">注文件数</th><th class="np" style="text-align:right;">発送済</th><th class="np" style="text-align:right;">未発送</th><th class="np" style="text-align:right;">注文個数</th><th></th><th class="webedi-ui" style="text-align:right;">計上/報告待ち</th>
                 </tr></thead>
                 <tbody id="vendor-product-tbody"></tbody>
               </table>
@@ -932,7 +948,7 @@
             <div style="overflow-x:auto;">
               <table class="orders-table" id="vendor-store-table">
                 <thead><tr>
-                  <th>店舗</th><th class="bill" style="text-align:right;">発送個数</th><th style="text-align:right;">注文件数</th><th class="np" style="text-align:right;">発送済</th><th class="np" style="text-align:right;">未発送</th><th class="np" style="text-align:right;">注文個数</th>
+                  <th>店舗</th><th class="bill" style="text-align:right;">発送個数</th><th style="text-align:right;">注文件数</th><th class="np" style="text-align:right;">発送済</th><th class="np" style="text-align:right;">未発送</th><th class="np" style="text-align:right;">注文個数</th><th></th>
                 </tr></thead>
                 <tbody id="vendor-store-tbody"></tbody>
               </table>
@@ -2475,7 +2491,7 @@
 
   // === バージョン更新検知（開きっぱなしの古いタブが古いJSを実行し続ける問題への対策） ===
   // head の <meta name="app-build"> と必ず同じ値にする。デプロイのたびに両方更新すること。
-  const APP_BUILD = '20261221b';
+  const APP_BUILD = '20261221c';
   // WEBEDI計上/問屋報告の操作（ボタン・計上待ちの件数・一括計上・詳細の表示）を出すか。
   // 2026夏は全メーカーで使われなかったため、2026冬から出さない（saito 2026-10-20）。
   // メーカー様向けご案内（冬版）からも外した。戻すときは true にする（サーバー側の記録はそのまま）
@@ -5057,6 +5073,41 @@
   }
 
   const _vendorSeasons = {};
+  // 商品別・店舗別の行ごとの明細。押した行のすぐ下に、その行の注文を表示する
+  function _vendorRowBtn(kind, i) {
+    return '<td style="text-align:right;"><button type="button" class="vendor-row-btn" aria-expanded="false" onclick="toggleVendorRow(this, \'' + kind + '\', ' + i + ')">明細</button></td>';
+  }
+  function toggleVendorRow(btn, kind, i) {
+    const tr = btn.closest('tr');
+    if (btn.getAttribute('aria-expanded') === 'true') {
+      tr.nextElementSibling.remove();
+      btn.setAttribute('aria-expanded', 'false');
+      btn.textContent = '明細';
+      return;
+    }
+    const isStore = kind === 'store';
+    const key = (isStore ? _vendorCache.byStore : _vendorCache.byProduct)[i];
+    const list = (_vendorCache.rows || []).filter(function(r) {
+      return isStore ? (r.store || '(未設定)') === key.store
+        : r.productNo === key.productNo && r.productName === key.productName && r.makerName === key.makerName;
+    });
+    const row = document.createElement('tr');
+    row.className = 'vendor-row-detail';
+    const cols = Array.from(tr.children).filter(function(td) { return td.offsetParent !== null; }).length;
+    row.innerHTML = '<td colspan="' + cols + '"><div class="vendor-row-scroll"><table><thead><tr><th>注文番号</th><th>'
+      + (isStore ? '商品' : '店舗') + '</th><th>申込日</th><th>発送日</th><th style="text-align:right;">個数</th></tr></thead><tbody>'
+      + list.map(function(r) {
+        const q = Number(r.quantity) || 0;
+        return '<tr><td>' + escapeHtml(r.orderNo || '') + '</td>'
+          + '<td class="nm">' + escapeHtml((isStore ? r.productName : r.store) || '') + '</td>'
+          + '<td>' + escapeHtml(String(r.orderedAt || '').slice(5, 10).replace('-', '/')) + '</td>'
+          + '<td>' + (r.shipStatus === '発送済' ? escapeHtml(String(r.shippedAt || '-').slice(5, 10).replace('-', '/')) : '<span style="color:#c62828;">未発送</span>') + '</td>'
+          + '<td style="text-align:right;">' + (q > 1 ? '<span class="qty-multi">' + q + '個</span>' : q + '個') + '</td></tr>';
+      }).join('') + '</tbody></table></div></td>';
+    tr.after(row);
+    btn.setAttribute('aria-expanded', 'true');
+    btn.textContent = '閉じる';
+  }
   function renderVendor(res) {
     _vendorCache = res;
     const t = res.totals || {};
@@ -5096,13 +5147,13 @@
 
     const num = function(v, unit, cls) { return '<td' + (cls ? ' class="' + cls + '"' : '') + ' style="text-align:right;white-space:nowrap;">' + (v || 0) + unit + '</td>'; };
 
-    document.getElementById('vendor-product-tbody').innerHTML = (res.byProduct || []).map(function(p) {
+    document.getElementById('vendor-product-tbody').innerHTML = (res.byProduct || []).map(function(p, i) {
       return '<tr>'
         + '<td class="wrap">' + escapeHtml(p.makerName || '-') + '</td>'
         + '<td>' + escapeHtml(p.productNo || '') + '</td>'
         + '<td class="wrap name">' + escapeHtml(p.productName || '') + '</td>'
         + num(p.shippedQuantity, '個', 'bill') + num(p.orders, '件')
-        + num(p.shipped, '件', 'np') + num(p.unshipped, '件', 'np') + num(p.quantity, '個', 'np')
+        + num(p.shipped, '件', 'np') + num(p.unshipped, '件', 'np') + num(p.quantity, '個', 'np') + _vendorRowBtn('product', i)
         + '<td class="webedi-ui" style="text-align:right;' + (p.unwebedi ? 'color:#e65100;font-weight:bold;' : '') + '">' + (p.unwebedi || 0) + '</td>'
         + '</tr>';
     }).join('');
@@ -5114,11 +5165,11 @@
       const k = r.store || '(未設定)';
       shippedQtyByStore[k] = (shippedQtyByStore[k] || 0) + (Number(r.quantity) || 0);
     });
-    document.getElementById('vendor-store-tbody').innerHTML = (res.byStore || []).map(function(s) {
+    document.getElementById('vendor-store-tbody').innerHTML = (res.byStore || []).map(function(s, i) {
       return '<tr>'
         + '<td>' + escapeHtml(s.store || '') + '</td>'
         + num(shippedQtyByStore[s.store], '個', 'bill') + num(s.orders, '件')
-        + num(s.shipped, '件', 'np') + num(s.unshipped, '件', 'np') + num(s.quantity, '個', 'np')
+        + num(s.shipped, '件', 'np') + num(s.unshipped, '件', 'np') + num(s.quantity, '個', 'np') + _vendorRowBtn('store', i)
         + '</tr>';
     }).join('');
 
