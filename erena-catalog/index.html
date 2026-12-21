@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>エレナ カタログギフト お申し込みフォーム</title>
-    <meta name="app-build" content="20261214a"><!-- デプロイのたびに更新。JS側 APP_BUILD と一致させること -->
+    <meta name="app-build" content="20261221a"><!-- デプロイのたびに更新。JS側 APP_BUILD と一致させること -->
 <style>
   /* 基本スタイル */
   body { font-family: sans-serif; background-color: #f5f5f5; margin: 0; padding: 0; }
@@ -135,8 +135,29 @@
         body.vendor-mode .summary-cards.vendor-cards { grid-template-columns: repeat(2, 1fr) !important; }
         .vendor-filter label { width: calc(50% - 7px); }
         body.vendor-mode .orders-table { font-size: 13px; }
+        #vendor-product-table td.wrap, #vendor-product-table td.wrap.name { min-width: 5.5em; }
+        #vendor-product-table th { white-space: normal; }
+        .vendor-filter input[type="date"] { font-size: 12px; }
         body.vendor-mode .orders-table th, body.vendor-mode .orders-table td { padding: 8px 6px; }
       }
+      .vendor-billing { border: 1px solid #6d4c9f; border-radius: 6px; padding: 14px; margin-bottom: 14px; }
+      .vendor-billing-head { font-size: 13px; color: #555; margin-bottom: 10px; }
+      .vendor-billing-head b { font-size: 15px; color: #4a3570; margin-right: 10px; }
+      .vendor-billing-months { display: flex; gap: 8px; flex-wrap: wrap; }
+      .vendor-billing-months button { padding: 8px 16px; font-size: 14px; background: #fff; color: #6d4c9f; border: 1px solid #6d4c9f; }
+      .vendor-billing-months button.on { background: #6d4c9f; color: #fff; }
+      .vendor-billing-result { margin-top: 12px; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; font-size: 14px; color: #333; }
+      .vendor-billing-result strong { font-size: 28px; line-height: 1.1; color: #4a3570; }
+      .vendor-billing-result small { font-size: 14px; margin-left: 2px; }
+      .vendor-billing-result em { font-style: normal; font-size: 12px; color: #666; flex-basis: 100%; }
+      .vendor-billing-result.off { font-size: 13px; color: #666; }
+      .vendor-count-note { font-size: 13px; color: #555; margin: 0 0 4px; line-height: 1.6; }
+      .vendor-detail-link { padding: 4px 12px; font-size: 13px; background: #fff; color: #6d4c9f; border: 1px solid #6d4c9f; }
+      .period-on .np { display: none; }
+      .no-webedi .period-on .summary-cards.vendor-cards { grid-template-columns: repeat(2, 1fr) !important; }
+      .orders-table .bill { background: #f3f0f9; color: #4a3570; font-weight: bold; }
+      .vendor-filter button { height: 34px; box-sizing: border-box; }
+      #vendor-detail-tfoot td { background: #f5f5f5; font-weight: bold; }
       .vendor-note { background: #f3f0f9; border: 1px solid #ded5ef; border-radius: 6px; padding: 10px 14px; font-size: 12px; color: #4a3570; line-height: 1.7; margin-bottom: 14px; }
       .logout-btn { background: transparent; border: 1px solid #888; color: #555; padding: 4px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; margin-left: 16px; }
       .logout-btn:hover { background: #f0f0f0; }
@@ -835,7 +856,6 @@
             </div>
           </div>
         </div>
-      </div>
 
         <!-- ===== 帳合先(問屋)ビュー: 閲覧専用・個人情報なし ===== -->
         <div id="vendor-content" style="display:none;">
@@ -852,11 +872,20 @@
             ・内容についてのお問い合わせは エレナ ギフト事務局（info@yui.gift / 03-6441-0931）までご連絡ください。
           </div>
 
+          <div class="vendor-billing">
+            <div class="vendor-billing-head">
+              <b>ご請求の確認</b>
+              <span>対象の月を選択すると、その月に発送したご注文のみを集計します。</span>
+            </div>
+            <div class="vendor-billing-months" id="vendor-billing-months"></div>
+            <div class="vendor-billing-result" id="vendor-billing-result" style="display:none;"></div>
+          </div>
+
           <div class="vendor-filter">
             <label>期間の基準
               <select id="vendor-date-basis" onchange="loadVendorOrders()">
-                <option value="order">申込日</option>
                 <option value="ship">発送日</option>
+                <option value="order">申込日</option>
               </select>
             </label>
             <label>開始日<input type="date" id="vendor-from" onchange="loadVendorOrders()"></label>
@@ -875,10 +904,10 @@
           </div>
 
           <div class="summary-cards vendor-cards" style="grid-template-columns:repeat(5,1fr);">
-            <div class="summary-card"><div class="label">対象 受注</div><div class="value" id="vendor-cnt-orders">-</div><div class="sublabel">絞り込み後の件数</div></div>
-            <div class="summary-card"><div class="label">発送済</div><div class="value" id="vendor-cnt-shipped">-</div><div class="sublabel">メーカー様が発送処理済</div></div>
-            <div class="summary-card"><div class="label">未発送</div><div class="value" id="vendor-cnt-unshipped">-</div><div class="sublabel">発送処理待ち</div></div>
-            <div class="summary-card"><div class="label">発送済 数量</div><div class="value" id="vendor-cnt-shipqty">-</div><div class="sublabel">発送済注文の数量計</div></div>
+            <div class="summary-card np"><div class="label">受注件数</div><div class="value" id="vendor-cnt-orders">-</div><div class="sublabel">絞り込み後の件数</div></div>
+            <div class="summary-card"><div class="label">発送済件数</div><div class="value" id="vendor-cnt-shipped">-</div><div class="sublabel">メーカー様が発送処理済</div></div>
+            <div class="summary-card np"><div class="label">未発送件数</div><div class="value" id="vendor-cnt-unshipped">-</div><div class="sublabel">発送処理待ち</div></div>
+            <div class="summary-card"><div class="label">発送済個数</div><div class="value" id="vendor-cnt-shipqty">-</div><div class="sublabel">発送済の商品の個数</div></div>
             <div class="summary-card webedi-ui"><div class="label">計上/報告 待ち</div><div class="value" id="vendor-cnt-unwebedi">-</div><div class="sublabel">直納=WEBEDI計上 / 問屋経由=問屋へ報告</div></div>
           </div>
 
@@ -887,13 +916,14 @@
           <div id="vendor-empty" style="display:none;text-align:center;padding:40px;color:#999;">該当するご注文はありません</div>
 
           <div id="vendor-body" style="display:none;">
+            <p class="vendor-count-note">件数はご注文の数、個数は商品の数です。1件のご注文で商品が2個の場合、件数は1、個数は2になります。</p>
             <div class="vendor-section-title">メーカー・商品別</div>
             <div style="overflow-x:auto;">
               <table class="orders-table" id="vendor-product-table">
                 <thead><tr>
                   <th>メーカー</th><th>商品番号</th><th>商品名</th>
-                  <th style="text-align:right;">受注</th><th style="text-align:right;">発送済</th><th style="text-align:right;">未発送</th>
-                  <th style="text-align:right;">数量計</th><th style="text-align:right;">発送済数量</th><th class="webedi-ui" style="text-align:right;">計上/報告待ち</th>
+                  <th class="bill" style="text-align:right;">発送済個数</th><th style="text-align:right;">発送済件数</th>
+                  <th class="np" style="text-align:right;">未発送件数</th><th class="np" style="text-align:right;">受注件数</th><th class="np" style="text-align:right;">受注個数</th><th class="webedi-ui" style="text-align:right;">計上/報告待ち</th>
                 </tr></thead>
                 <tbody id="vendor-product-tbody"></tbody>
               </table>
@@ -903,24 +933,26 @@
             <div style="overflow-x:auto;">
               <table class="orders-table" id="vendor-store-table">
                 <thead><tr>
-                  <th>店舗</th><th style="text-align:right;">受注</th><th style="text-align:right;">発送済</th><th style="text-align:right;">未発送</th><th style="text-align:right;">数量計</th>
+                  <th>店舗</th><th class="bill" style="text-align:right;">発送済個数</th><th style="text-align:right;">発送済件数</th><th class="np" style="text-align:right;">未発送件数</th><th class="np" style="text-align:right;">受注件数</th><th class="np" style="text-align:right;">受注個数</th>
                 </tr></thead>
                 <tbody id="vendor-store-tbody"></tbody>
               </table>
             </div>
 
-            <div class="vendor-section-title">ご注文明細（<span id="vendor-row-count">0</span>件）</div>
+            <div class="vendor-section-title" id="vendor-detail-title">ご注文明細（<span id="vendor-row-count">0</span>件）</div>
             <div style="overflow-x:auto;">
               <table class="orders-table" id="vendor-detail-table">
                 <thead><tr>
                   <th>注文番号</th><th>申込日時</th><th>申込店舗</th><th>メーカー</th><th>商品番号</th><th>商品名</th>
-                  <th style="text-align:right;">数量</th><th>希望配達日</th><th>発送状況</th><th>発送日</th><th class="webedi-ui">計上/報告</th>
+                  <th style="text-align:right;">個数</th><th>希望配達日</th><th>発送状況</th><th>発送日</th><th class="webedi-ui">計上/報告</th>
                 </tr></thead>
                 <tbody id="vendor-detail-tbody"></tbody>
+                <tfoot id="vendor-detail-tfoot"></tfoot>
               </table>
             </div>
           </div>
         </div>
+      </div><!-- /.content -->
     </div>
 
         <!-- 注文詳細モーダル（store/maker 両方から使用・main-content外に配置） -->
@@ -2444,7 +2476,7 @@
 
   // === バージョン更新検知（開きっぱなしの古いタブが古いJSを実行し続ける問題への対策） ===
   // head の <meta name="app-build"> と必ず同じ値にする。デプロイのたびに両方更新すること。
-  const APP_BUILD = '20261214a';
+  const APP_BUILD = '20261221a';
   // WEBEDI計上/問屋報告の操作（ボタン・計上待ちの件数・一括計上・詳細の表示）を出すか。
   // 2026夏は全メーカーで使われなかったため、2026冬から出さない（saito 2026-10-20）。
   // メーカー様向けご案内（冬版）からも外した。戻すときは true にする（サーバー側の記録はそのまま）
@@ -4892,10 +4924,72 @@
     loadVendorOrders();
   }
 
+  // ===== ご請求の確認（発送日の1日〜末日で絞り込む） =====
+  // 請求は月末締め・発送日で計上。申込日で絞ると前月申込・当月発送の注文が抜け、
+  // 絞らないと前月までの累計になる（2026-12-21 帳合先様のお問い合わせから）
+  function _vendorMonthRange(ym) {
+    const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7));
+    return { from: ym + '-01', to: ym + '-' + ('0' + new Date(Date.UTC(y, m, 0)).getUTCDate()).slice(-2) };
+  }
+  // 発送日で期間を絞っているか（このとき未発送の注文は集計に入らない）
+  function _vendorShipPeriod() {
+    return document.getElementById('vendor-date-basis').value === 'ship' && _vendorHasPeriod();
+  }
+  function _vendorHasPeriod() {
+    return !!(document.getElementById('vendor-from').value || document.getElementById('vendor-to').value);
+  }
+  function _vendorThisMonth() {
+    return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 7); // 日本時間
+  }
+  function _vendorBillingMonth() {
+    const from = document.getElementById('vendor-from').value;
+    if (!from || !_vendorShipPeriod()) return '';
+    const ym = from.slice(0, 7), r = _vendorMonthRange(ym);
+    return from === r.from && document.getElementById('vendor-to').value === r.to ? ym : '';
+  }
+  function _renderVendorMonths() {
+    const now = _vendorThisMonth(), sel = _vendorBillingMonth();
+    const y = Number(now.slice(0, 4)), m = Number(now.slice(5, 7));
+    document.getElementById('vendor-billing-months').innerHTML = [0, 1, 2].map(function(back) {
+      const ym = new Date(Date.UTC(y, m - 1 - back, 1)).toISOString().slice(0, 7);
+      return '<button type="button" class="' + (ym === sel ? 'on' : '') + '" aria-pressed="' + (ym === sel) + '" onclick="selectVendorBillingMonth(\'' + ym + '\')">'
+        + Number(ym.slice(0, 4)) + '年' + Number(ym.slice(5, 7)) + '月分</button>';
+    }).join('');
+  }
+  function selectVendorBillingMonth(ym) {
+    const r = _vendorMonthRange(ym);
+    document.getElementById('vendor-date-basis').value = 'ship';
+    document.getElementById('vendor-from').value = r.from;
+    document.getElementById('vendor-to').value = r.to;
+    // 絞り込みが残っていると請求の個数が欠けるため、月を選んだら外す
+    ['vendor-maker-filter', 'vendor-product-filter', 'vendor-store-filter'].forEach(function(id) { document.getElementById(id).value = ''; });
+    loadVendorOrders();
+  }
+  function _renderVendorBilling(t) {
+    const box = document.getElementById('vendor-billing-result');
+    const ym = _vendorBillingMonth();
+    // 発送日で絞ると未発送は集計に入らない。「未発送 0件」と誤解されるので、発送済以外の欄を隠す
+    document.getElementById('vendor-content').classList.toggle('period-on', _vendorShipPeriod());
+    if (!ym) {
+      box.innerHTML = '下の表は、発送月ごとの集計ではありません。ご請求の際は、上の月を選択してください。';
+      box.className = 'vendor-billing-result off';
+      box.style.display = 'block';
+      return;
+    }
+    const filtered = ['vendor-maker-filter', 'vendor-product-filter', 'vendor-store-filter'].some(function(id) { return document.getElementById(id).value; });
+    box.innerHTML = '<span>' + Number(ym.slice(5, 7)) + '月に発送した商品</span><strong>' + (t.shippedQuantity || 0) + '<small>個</small></strong>'
+      + '<span>（ご注文 ' + (t.shipped || 0) + '件）</span>'
+      + (t.orders ? '<button type="button" class="vendor-detail-link" onclick="document.getElementById(\'vendor-detail-title\').scrollIntoView({ behavior: \'smooth\' })">ご注文明細を見る（' + t.orders + '件）</button>' : '')
+      + (filtered ? '<em>メーカー・商品・店舗で絞り込んだ個数です。</em>' : '')
+      + (ym === _vendorThisMonth() ? '<em>月の途中の集計です。今後の発送により増える場合があります。</em>' : '');
+    box.className = 'vendor-billing-result';
+    box.style.display = 'flex';
+  }
+
   function clearVendorFilter() {
+    document.getElementById('vendor-date-basis').value = 'ship';
     ['vendor-from', 'vendor-to'].forEach(function(id) { document.getElementById(id).value = ''; });
     ['vendor-maker-filter', 'vendor-product-filter', 'vendor-store-filter'].forEach(function(id) { document.getElementById(id).value = ''; });
-    document.getElementById('vendor-date-basis').value = 'order';
     loadVendorOrders();
   }
 
@@ -4905,7 +4999,11 @@
     loadVendorOrders();
   }
 
+  let _vendorLoadSeq = 0;
   function loadVendorOrders() {
+    const seq = ++_vendorLoadSeq; // 続けて押されたとき、古い結果で上書きしない
+    _renderVendorMonths();
+    document.getElementById('vendor-billing-result').style.display = 'none';
     const loading = document.getElementById('vendor-loading');
     const body = document.getElementById('vendor-body');
     const empty = document.getElementById('vendor-empty');
@@ -4919,7 +5017,8 @@
       action: 'getVendorOrders',
       params: {
         email: currentVendorEmail,
-        dateBasis: document.getElementById('vendor-date-basis').value,
+        // 期間が未指定のときは 'order' で送る（'ship' だと未発送の注文が返らない）
+        dateBasis: _vendorShipPeriod() ? 'ship' : 'order',
         from: document.getElementById('vendor-from').value,
         to: document.getElementById('vendor-to').value,
         maker: document.getElementById('vendor-maker-filter').value,
@@ -4927,6 +5026,7 @@
         store: document.getElementById('vendor-store-filter').value
       }
     }).then(res => {
+      if (seq !== _vendorLoadSeq) return;
       loading.style.display = 'none';
       if (res.error) {
         errBox.textContent = res.error === 'unauthorized'
@@ -4937,6 +5037,7 @@
       }
       renderVendor(res);
     }).catch(err => {
+      if (seq !== _vendorLoadSeq) return;
       loading.style.display = 'none';
       errBox.textContent = '通信エラー: ' + err.message;
       errBox.style.display = 'block';
@@ -4979,6 +5080,7 @@
 
     const rows = res.rows || [];
     document.getElementById('vendor-row-count').textContent = rows.length;
+    _renderVendorBilling(t);
 
     if (rows.length === 0) {
       document.getElementById('vendor-body').style.display = 'none';
@@ -4988,23 +5090,31 @@
     document.getElementById('vendor-empty').style.display = 'none';
     document.getElementById('vendor-body').style.display = 'block';
 
-    const num = function(v) { return '<td style="text-align:right;">' + (v || 0) + '</td>'; };
+    const num = function(v, cls) { return '<td' + (cls ? ' class="' + cls + '"' : '') + ' style="text-align:right;">' + (v || 0) + '</td>'; };
 
     document.getElementById('vendor-product-tbody').innerHTML = (res.byProduct || []).map(function(p) {
       return '<tr>'
         + '<td class="wrap">' + escapeHtml(p.makerName || '-') + '</td>'
         + '<td>' + escapeHtml(p.productNo || '') + '</td>'
         + '<td class="wrap name">' + escapeHtml(p.productName || '') + '</td>'
-        + num(p.orders) + num(p.shipped) + num(p.unshipped)
-        + num(p.quantity) + num(p.shippedQuantity)
+        + num(p.shippedQuantity, 'bill') + num(p.shipped)
+        + num(p.unshipped, 'np') + num(p.orders, 'np') + num(p.quantity, 'np')
         + '<td class="webedi-ui" style="text-align:right;' + (p.unwebedi ? 'color:#e65100;font-weight:bold;' : '') + '">' + (p.unwebedi || 0) + '</td>'
         + '</tr>';
     }).join('');
 
+    // 店舗別の発送済個数はサーバーの集計に無いので、明細から数える
+    const shippedQtyByStore = {};
+    rows.forEach(function(r) {
+      if (r.shipStatus !== '発送済') return;
+      const k = r.store || '(未設定)';
+      shippedQtyByStore[k] = (shippedQtyByStore[k] || 0) + (Number(r.quantity) || 0);
+    });
     document.getElementById('vendor-store-tbody').innerHTML = (res.byStore || []).map(function(s) {
       return '<tr>'
         + '<td>' + escapeHtml(s.store || '') + '</td>'
-        + num(s.orders) + num(s.shipped) + num(s.unshipped) + num(s.quantity)
+        + num(shippedQtyByStore[s.store], 'bill') + num(s.shipped)
+        + num(s.unshipped, 'np') + num(s.orders, 'np') + num(s.quantity, 'np')
         + '</tr>';
     }).join('');
 
@@ -5026,19 +5136,22 @@
         + '<td class="wrap">' + escapeHtml(r.makerName || '') + '</td>'
         + '<td>' + escapeHtml(r.productNo || '') + '</td>'
         + '<td class="wrap name">' + escapeHtml(r.productName || '') + '</td>'
-        + '<td style="text-align:right;">' + (r.quantity || 0) + '</td>'
+        + '<td style="text-align:right;">' + (Number(r.quantity) > 1 ? '<span class="qty-multi">' + r.quantity + '</span>' : (r.quantity || 0)) + '</td>'
         + '<td>' + escapeHtml(r.deliveryDate || '-') + '</td>'
         + '<td>' + statusHtml + '</td>'
         + '<td>' + escapeHtml(r.shippedAt || '-') + '</td>'
         + '<td class="webedi-ui">' + webedi + '</td>'
         + '</tr>';
     }).join('');
+    document.getElementById('vendor-detail-tfoot').innerHTML = '<tr><td colspan="6">合計 ' + (t.orders || 0) + '件</td>'
+      + '<td style="text-align:right;">' + (t.quantity || 0) + '</td>'
+      + '<td colspan="4">' + (_vendorShipPeriod() ? '' : 'うち発送済 ' + (t.shippedQuantity || 0) + '個') + '</td></tr>';
   }
 
   function downloadVendorCsv() {
     const rows = (_vendorCache && _vendorCache.rows) || [];
     if (rows.length === 0) { alert('ダウンロードする明細がありません'); return; }
-    const head = ['注文番号', '申込日時', '申込店舗', 'メーカー', '商品番号', '商品名', '数量', '希望配達日', '発送状況', '発送日', 'WEBEDI計上/問屋報告', '計上/報告日', '帳合区分'];
+    const head = ['注文番号', '申込日時', '申込店舗', 'メーカー', '商品番号', '商品名', '個数', '希望配達日', '発送状況', '発送日', 'WEBEDI計上/問屋報告', '計上/報告日', '帳合区分'];
     const body = rows.map(function(r) {
       return [r.orderNo, r.orderedAt, r.store, r.makerName, r.productNo, r.productName, r.quantity,
         r.deliveryDate, r.shipStatus, r.shippedAt, r.webediStatus, r.webediAt, r.productRoute];
@@ -5053,7 +5166,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = '帳合先_発送状況_' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.download = '帳合先_発送状況_' + (_vendorBillingMonth() ? _vendorBillingMonth() + '発送分_' : '') + new Date().toISOString().slice(0, 10) + '.csv';
     a.click();
     URL.revokeObjectURL(url);
   }
